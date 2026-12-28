@@ -499,7 +499,11 @@ object GithubAPI {
         var tempBackup: FileHandle? = null
         if (finalDestination.exists()) {
             tempBackup = finalDestination.sibling("$finalDestinationName.updating")
-            finalDestination.renameOrMove(tempBackup)
+            // Compatibility code deletes files where we need folders
+            // Those files may have been left by a regression introduced with #16228
+            if (tempBackup.exists() && !tempBackup.isDirectory) tempBackup.delete()
+            if (!finalDestination.isDirectory) finalDestination.delete()
+            else finalDestination.renameOrMove(tempBackup)
         }
 
         // Move temp unpacked content to their final place
@@ -508,7 +512,7 @@ object GithubAPI {
         // This sort will guarantee the desktop launcher will not re-pack textures and overwrite the atlas as delivered by the mod
         for (innerFileOrFolder in innerFolder.list()
             .sortedBy { file -> file.extension() == "atlas" }) {
-            innerFileOrFolder.renameOrMove(finalDestination)
+            innerFileOrFolder.renameOrMove(finalDestination, destIsDirectory = true)
         }
 
         // clean up
